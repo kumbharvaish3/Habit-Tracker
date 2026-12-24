@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Habit Tracker</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f4f6fb;
+            padding: 30px 15px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 650px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+        }
+
+        h1 {
+            text-align: center;
+            color: #5b4bdb;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #777;
+            margin-bottom: 25px;
+        }
+
+        .date {
+            text-align: center;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        .input-area {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            outline: none;
+            min-width: 0;
+        }
+
+        button {
+            border: none;
+            padding: 10px 15px;
+            border-radius: 7px;
+            cursor: pointer;
+            color: white;
+        }
+
+        .add-btn {
+            background: #5b4bdb;
+        }
+
+        .progress-box {
+            background: #f0efff;
+            padding: 18px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+        }
+
+        .progress-text {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .progress-bar {
+            height: 10px;
+            background: #ddd;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress {
+            height: 100%;
+            width: 0%;
+            background: #5b4bdb;
+            transition: 0.3s;
+        }
+
+        ul {
+            list-style: none;
+        }
+
+        li {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 14px;
+            border: 1px solid #eee;
+            border-radius: 9px;
+            margin-bottom: 12px;
+        }
+
+        .habit-name {
+            flex: 1;
+            overflow-wrap: anywhere;
+        }
+
+        li.completed .habit-name {
+            text-decoration: line-through;
+            color: #999;
+        }
+
+        .actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .done-btn {
+            background: #28a745;
+        }
+
+        .edit-btn {
+            background: #f0ad4e;
+        }
+
+        .delete-btn {
+            background: #dc3545;
+        }
+
+        .empty {
+            text-align: center;
+            color: #999;
+            padding: 20px;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 20px 15px;
+            }
+
+            li {
+                flex-wrap: wrap;
+            }
+
+            .actions {
+                width: 100%;
+                justify-content: flex-end;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>📅 Daily Habit Tracker</h1>
+    <p class="subtitle">Build good habits, one day at a time!</p>
+
+    <div class="date" id="today"></div>
+
+    <div class="input-area">
+        <input type="text" id="habitInput"
+               placeholder="Enter a new habit...">
+        <button class="add-btn" onclick="addHabit()">
+            Add
+        </button>
+    </div>
+
+    <div class="progress-box">
+        <div class="progress-text">
+            <span>Daily Progress</span>
+            <span id="percentage">0%</span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress" id="progressBar"></div>
+        </div>
+
+        <p id="count" style="margin-top:10px;">
+            0 of 0 habits completed
+        </p>
+    </div>
+
+    <ul id="habitList"></ul>
+
+</div>
+
+<script>
+
+    let habits = JSON.parse(
+        localStorage.getItem("habits")
+    ) || [];
+
+    document.getElementById("today").textContent =
+        new Date().toLocaleDateString("en-US", {
+            weekday: "long",
+            year: "numeric",
+            month: "long",
+            day: "numeric"
+        });
+
+    function saveHabits() {
+        localStorage.setItem("habits", JSON.stringify(habits));
+    }
+
+    function addHabit() {
+        const input = document.getElementById("habitInput");
+        const name = input.value.trim();
+
+        if (name === "") {
+            alert("Please enter a habit!");
+            return;
+        }
+
+        habits.push({
+            id: Date.now(),
+            name: name,
+            completed: false
+        });
+
+        input.value = "";
+        saveHabits();
+        displayHabits();
+    }
+
+    function displayHabits() {
+        const list = document.getElementById("habitList");
+        list.innerHTML = "";
+
+        if (habits.length === 0) {
+            list.innerHTML =
+                '<p class="empty">No habits added yet. Start today!</p>';
+        }
+
+        habits.forEach((habit) => {
+
+            const li = document.createElement("li");
+
+            if (habit.completed) {
+                li.classList.add("completed");
+            }
+
+            const name = document.createElement("span");
+            name.className = "habit-name";
+            name.textContent = habit.name;
+
+            const actions = document.createElement("div");
+            actions.className = "actions";
+
+            const doneBtn = document.createElement("button");
+            doneBtn.className = "done-btn";
+            doneBtn.textContent = habit.completed ? "Undo" : "Done";
+            doneBtn.onclick = () => toggleHabit(habit.id);
+
+            const editBtn = document.createElement("button");
+            editBtn.className = "edit-btn";
+            editBtn.textContent = "Edit";
+            editBtn.onclick = () => editHabit(habit.id);
+
+            const deleteBtn = document.createElement("button");
+            deleteBtn.className = "delete-btn";
+            deleteBtn.textContent = "Delete";
+            deleteBtn.onclick = () => deleteHabit(habit.id);
+
+            actions.append(doneBtn, editBtn, deleteBtn);
+            li.append(name, actions);
+            list.appendChild(li);
+        });
+
+        updateProgress();
+    }
+
+    function toggleHabit(id) {
+        habits = habits.map(habit =>
+            habit.id === id
+                ? {...habit, completed: !habit.completed}
+                : habit
+        );
+
+        saveHabits();
+        displayHabits();
+    }
+
+    function editHabit(id) {
+        const habit = habits.find(h => h.id === id);
+
+        const newName = prompt("Edit your habit:", habit.name);
+
+        if (newName !== null && newName.trim() !== "") {
+            habit.name = newName.trim();
+            saveHabits();
+            displayHabits();
+        }
+    }
+
+    function deleteHabit(id) {
+        if (confirm("Are you sure you want to delete this habit?")) {
+            habits = habits.filter(habit => habit.id !== id);
+            saveHabits();
+            displayHabits();
+        }
+    }
+
+    function updateProgress() {
+        const total = habits.length;
+        const completed = habits.filter(
+            habit => habit.completed
+        ).length;
+
+        const percentage = total === 0
+            ? 0
+            : Math.round((completed / total) * 100);
+
+        document.getElementById("percentage").textContent =
+            percentage + "%";
+
+        document.getElementById("progressBar").style.width =
+            percentage + "%";
+
+        document.getElementById("count").textContent =
+            `${completed} of ${total} habits completed`;
+    }
+
+    document.getElementById("habitInput").addEventListener(
+        "keypress", function(event) {
+            if (event.key === "Enter") {
+                addHabit();
+            }
+        }
+    );
+
+    displayHabits();
+
+</script>
+
+</body>
+</html>
